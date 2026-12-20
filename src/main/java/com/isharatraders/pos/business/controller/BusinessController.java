@@ -3,6 +3,7 @@ package com.isharatraders.pos.business.controller;
 import com.isharatraders.pos.business.dto.BusinessResponse;
 import com.isharatraders.pos.business.dto.CreateBusinessRequest;
 import com.isharatraders.pos.business.service.BusinessService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -19,7 +20,7 @@ public class BusinessController {
     private final BusinessService businessService;
 
     @PostMapping
-    public ResponseEntity<BusinessResponse> createBusiness(@RequestBody CreateBusinessRequest request) {
+    public ResponseEntity<BusinessResponse> createBusiness(@Valid @RequestBody CreateBusinessRequest request) {
 
         BusinessResponse response = businessService.createBusiness(request);
 

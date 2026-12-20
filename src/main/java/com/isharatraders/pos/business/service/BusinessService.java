@@ -5,6 +5,8 @@ import com.isharatraders.pos.business.dto.CreateBusinessRequest;
 import com.isharatraders.pos.business.entity.Business;
 import com.isharatraders.pos.business.mapper.BusinessMapper;
 import com.isharatraders.pos.business.repository.BusinessRepository;
+import com.isharatraders.pos.common.exception.BusinessException;
+import com.isharatraders.pos.common.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,7 +34,7 @@ public class BusinessService {
 
         Business business = businessRepository.findById(id).
                 orElseThrow(
-                        () -> new RuntimeException("Business not found with ID: " + id)
+                        () -> new ResourceNotFoundException("Business not found with ID: " + id)
                 );
 
         return BusinessMapper.toResponse(business);
