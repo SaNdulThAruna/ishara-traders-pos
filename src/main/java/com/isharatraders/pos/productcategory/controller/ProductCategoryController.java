@@ -5,6 +5,8 @@ import com.isharatraders.pos.productcategory.dto.ProductCategoryResponse;
 import com.isharatraders.pos.productcategory.service.ProductCategoryService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -18,26 +20,35 @@ public class ProductCategoryController {
     private final ProductCategoryService productCategoryService;
 
     @PostMapping
-    public ProductCategoryResponse createCategory(
+    public ResponseEntity<ProductCategoryResponse> createCategory(
             @PathVariable UUID businessId,
             @Valid @RequestBody CreateProductCategoryRequest request
     ) {
-        return productCategoryService.createCategory(businessId, request);
+
+        ProductCategoryResponse response = productCategoryService.createCategory(businessId, request);
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @GetMapping("/{categoryId}")
-    public ProductCategoryResponse getCategoryById(
+    public ResponseEntity<ProductCategoryResponse> getCategoryById(
             @PathVariable UUID businessId,
             @PathVariable UUID categoryId
     ) {
-        return productCategoryService.getCategoryById(businessId, categoryId);
+
+        ProductCategoryResponse response = productCategoryService.getCategoryById(businessId, categoryId);
+
+        return ResponseEntity.ok(response);
     }
 
     @GetMapping
-    public List<ProductCategoryResponse> getAllCategories(
+    public ResponseEntity<List<ProductCategoryResponse>> getAllCategories(
             @PathVariable UUID businessId
     ) {
-        return productCategoryService.getAllCategories(businessId);
+
+        List<ProductCategoryResponse> responses = productCategoryService.getAllCategories(businessId);
+
+        return ResponseEntity.ok(responses);
     }
 
 }
