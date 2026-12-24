@@ -192,7 +192,7 @@ public class PurchaseOrderService {
             UUID purchaseOrderId
     ) {
         PurchaseOrder purchaseOrder = purchaseOrderRepository
-                .findByIdAndBusinessId(purchaseOrderId, businessId)
+                .findByIdAndBusinessIdForUpdate(purchaseOrderId, businessId)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Purchase order not found with id: " + purchaseOrderId
                 ));
@@ -217,7 +217,7 @@ public class PurchaseOrderService {
             UUID purchaseOrderId
     ) {
         PurchaseOrder purchaseOrder = purchaseOrderRepository
-                .findByIdAndBusinessId(purchaseOrderId, businessId)
+                .findByIdAndBusinessIdForUpdate(purchaseOrderId, businessId)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Purchase order not found with id: " + purchaseOrderId
                 ));
@@ -241,7 +241,7 @@ public class PurchaseOrderService {
             UUID purchaseOrderId
     ) {
         PurchaseOrder purchaseOrder = purchaseOrderRepository
-                .findByIdAndBusinessId(purchaseOrderId, businessId)
+                .findByIdAndBusinessIdForUpdate(purchaseOrderId, businessId)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Purchase order not found with id: " + purchaseOrderId
                 ));
@@ -270,7 +270,7 @@ public class PurchaseOrderService {
             UpdatePurchaseOrderRequest request
     ) {
         PurchaseOrder purchaseOrder = purchaseOrderRepository
-                .findByIdAndBusinessId(purchaseOrderId, businessId)
+                .findByIdAndBusinessIdForUpdate(purchaseOrderId, businessId)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Purchase order not found with id: " + purchaseOrderId
                 ));
