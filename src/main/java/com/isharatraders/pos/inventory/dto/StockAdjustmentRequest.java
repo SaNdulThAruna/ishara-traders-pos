@@ -24,6 +24,12 @@ public record StockAdjustmentRequest(
         )
         BigDecimal quantity,
 
+        @DecimalMin(
+                value = "0.00",
+                message = "Unit cost must not be negative"
+        )
+        BigDecimal unitCost,
+
         @NotBlank(message = "Reason is required")
         @Size(max = 255, message = "Reason must not exceed 255 characters")
         String reason,
