@@ -8,10 +8,13 @@ import com.isharatraders.pos.goodsreceipt.dto.GoodsReceiptResponse;
 import com.isharatraders.pos.goodsreceipt.entity.GoodsReceipt;
 import com.isharatraders.pos.goodsreceipt.entity.GoodsReceiptItem;
 import com.isharatraders.pos.goodsreceipt.mapper.GoodsReceiptMapper;
+import com.isharatraders.pos.goodsreceipt.repository.GoodsReceiptItemRepository;
 import com.isharatraders.pos.goodsreceipt.repository.GoodsReceiptRepository;
 import com.isharatraders.pos.inventory.entity.Inventory;
+import com.isharatraders.pos.inventory.entity.InventoryBatch;
 import com.isharatraders.pos.inventory.entity.StockMovement;
 import com.isharatraders.pos.inventory.entity.StockMovementType;
+import com.isharatraders.pos.inventory.repository.InventoryBatchRepository;
 import com.isharatraders.pos.inventory.repository.InventoryRepository;
 import com.isharatraders.pos.inventory.repository.StockMovementRepository;
 import com.isharatraders.pos.purchaseorder.entity.PurchaseOrder;
@@ -35,6 +38,8 @@ import java.util.UUID;
 public class GoodsReceiptService {
 
     private final GoodsReceiptRepository goodsReceiptRepository;
+    private final GoodsReceiptItemRepository goodsReceiptItemRepository;
+    private final InventoryBatchRepository inventoryBatchRepository;
     private final PurchaseOrderRepository purchaseOrderRepository;
     private final PurchaseOrderItemRepository purchaseOrderItemRepository;
     private final InventoryRepository inventoryRepository;
@@ -139,6 +144,9 @@ public class GoodsReceiptService {
             goodsReceiptItem.setUnitCost(unitCost);
             goodsReceiptItem.setLineTotal(lineTotal);
 
+            goodsReceiptItem =
+                    goodsReceiptItemRepository.saveAndFlush(goodsReceiptItem);
+
             savedGoodsReceipt.addItem(goodsReceiptItem);
 
             BigDecimal previousReceivedQuantity =
@@ -153,6 +161,12 @@ public class GoodsReceiptService {
                     purchaseOrder,
                     purchaseOrderItem,
                     receivedQuantity,
+                    savedGoodsReceipt
+            );
+
+            createInventoryBatch(
+                    purchaseOrder,
+                    goodsReceiptItem,
                     savedGoodsReceipt
             );
         }
@@ -221,6 +235,39 @@ public class GoodsReceiptService {
         stockMovement.setNotes(goodsReceipt.getNotes());
 
         stockMovementRepository.save(stockMovement);
+    }
+
+
+    private void createInventoryBatch(
+            PurchaseOrder purchaseOrder,
+            GoodsReceiptItem goodsReceiptItem,
+            GoodsReceipt goodsReceipt
+    ) {
+        InventoryBatch inventoryBatch = new InventoryBatch();
+
+        inventoryBatch.setBusiness(purchaseOrder.getBusiness());
+        inventoryBatch.setBranch(purchaseOrder.getBranch());
+        inventoryBatch.setProduct(goodsReceiptItem.getProduct());
+        inventoryBatch.setGoodsReceiptItem(goodsReceiptItem);
+
+        inventoryBatch.setBatchNumber(
+                goodsReceipt.getGrnNumber()
+                        + "-"
+                        + goodsReceiptItem.getId()
+        );
+
+        inventoryBatch.setReceivedQuantity(
+                goodsReceiptItem.getReceivedQuantity()
+        );
+
+        inventoryBatch.setRemainingQuantity(
+                goodsReceiptItem.getReceivedQuantity()
+        );
+
+        inventoryBatch.setUnitCost(goodsReceiptItem.getUnitCost());
+        inventoryBatch.setReceivedAt(goodsReceipt.getReceivedAt());
+
+        inventoryBatchRepository.save(inventoryBatch);
     }
 
     private void updatePurchaseOrderStatus(
