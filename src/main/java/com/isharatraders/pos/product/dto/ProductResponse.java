@@ -18,6 +18,7 @@ public record ProductResponse(
         BigDecimal ourPrice,
         BigDecimal wholesalePrice,
         BigDecimal companyCost,
+        BigDecimal minimumStockLevel,
         Boolean active,
         OffsetDateTime createdAt,
         OffsetDateTime updatedAt

@@ -1,9 +1,12 @@
 package com.isharatraders.pos.inventory.service;
 
+import com.isharatraders.pos.business.repository.BranchRepository;
 import com.isharatraders.pos.common.exception.ResourceNotFoundException;
 import com.isharatraders.pos.inventory.dto.InventoryResponse;
+import com.isharatraders.pos.inventory.dto.LowStockAlertResponse;
 import com.isharatraders.pos.inventory.entity.Inventory;
 import com.isharatraders.pos.inventory.mapper.InventoryMapper;
+import com.isharatraders.pos.inventory.mapper.LowStockAlertMapper;
 import com.isharatraders.pos.inventory.repository.InventoryRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -19,6 +22,8 @@ public class InventoryService {
 
     private final InventoryRepository inventoryRepository;
     private final InventoryMapper inventoryMapper;
+    private final BranchRepository branchRepository;
+    private final LowStockAlertMapper lowStockAlertMapper;
 
     public List<InventoryResponse> getInventoriesByBranch(
             UUID businessId,
@@ -39,6 +44,43 @@ public class InventoryService {
                 .findByIdAndBusiness_Id(inventoryId, businessId)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Inventory not found with id: " + inventoryId
+                ));
+
+        return inventoryMapper.toResponse(inventory);
+    }
+
+
+    public List<LowStockAlertResponse> getLowStockAlerts(
+            UUID businessId,
+            UUID branchId
+    ) {
+        branchRepository.findByIdAndBusiness_Id(branchId, businessId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Branch not found with id: " + branchId
+                ));
+
+        return inventoryRepository
+                .findLowStockByBusinessAndBranch(businessId, branchId)
+                .stream()
+                .map(lowStockAlertMapper::toResponse)
+                .toList();
+    }
+
+    public InventoryResponse getInventoryByBranchAndProduct(
+            UUID businessId,
+            UUID branchId,
+            UUID productId
+    ) {
+        branchRepository.findByIdAndBusiness_Id(branchId, businessId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Branch not found with id: " + branchId
+                ));
+
+        Inventory inventory = inventoryRepository
+                .findInventoryByBranch_IdAndProduct_Id(branchId, productId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Inventory not found for product id: " + productId
+                                + " in branch id: " + branchId
                 ));
 
         return inventoryMapper.toResponse(inventory);

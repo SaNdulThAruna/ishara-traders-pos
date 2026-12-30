@@ -1,6 +1,7 @@
 package com.isharatraders.pos.inventory.controller;
 
 import com.isharatraders.pos.inventory.dto.InventoryResponse;
+import com.isharatraders.pos.inventory.dto.LowStockAlertResponse;
 import com.isharatraders.pos.inventory.service.InventoryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -43,6 +44,36 @@ public class InventoryController {
                 businessId,
                 inventoryId
         );
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/branches/{branchId}/low-stock")
+    public ResponseEntity<List<LowStockAlertResponse>> getLowStockAlerts(
+            @PathVariable UUID businessId,
+            @PathVariable UUID branchId
+    ) {
+        List<LowStockAlertResponse> responses =
+                inventoryService.getLowStockAlerts(
+                        businessId,
+                        branchId
+                );
+
+        return ResponseEntity.ok(responses);
+    }
+
+    @GetMapping("/branches/{branchId}/products/{productId}")
+    public ResponseEntity<InventoryResponse> getInventoryByBranchAndProduct(
+            @PathVariable UUID businessId,
+            @PathVariable UUID branchId,
+            @PathVariable UUID productId
+    ) {
+        InventoryResponse response =
+                inventoryService.getInventoryByBranchAndProduct(
+                        businessId,
+                        branchId,
+                        productId
+                );
+
         return ResponseEntity.ok(response);
     }
 

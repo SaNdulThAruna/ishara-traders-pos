@@ -22,6 +22,7 @@ public class ProductMapper {
                 product.getOurPrice(),
                 product.getWholesalePrice(),
                 product.getCompanyCost(),
+                product.getMinimumStockLevel(),
                 product.getActive(),
                 product.getCreatedAt(),
                 product.getUpdatedAt()

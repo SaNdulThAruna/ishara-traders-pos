@@ -41,7 +41,10 @@ public record CreateProductRequest(
         BigDecimal wholesalePrice,
 
         @DecimalMin(value = "0.00", message = "Company cost must be zero or greater")
-        BigDecimal companyCost
+        BigDecimal companyCost,
+
+        @DecimalMin(value = "0.000", message = "Minimum stock level must be zero or greater")
+        BigDecimal minimumStockLevel
 
 ) {
 }
