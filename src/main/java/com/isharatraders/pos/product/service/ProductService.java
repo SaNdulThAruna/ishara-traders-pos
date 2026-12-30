@@ -15,6 +15,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
@@ -33,6 +34,33 @@ public class ProductService {
         }
 
         return value.trim();
+    }
+
+    private void validatePricing(CreateProductRequest request) {
+
+        BigDecimal retailPrice = request.retailPrice();
+        BigDecimal ourPrice = request.ourPrice();
+        BigDecimal wholesalePrice = request.wholesalePrice();
+        BigDecimal companyCost = request.companyCost();
+
+        if (ourPrice != null && ourPrice.compareTo(retailPrice) > 0) {
+            throw new BusinessException(
+                    "Our Price cannot be greater than Retail Price"
+            );
+        }
+
+        if (wholesalePrice != null && ourPrice != null
+                && wholesalePrice.compareTo(ourPrice) > 0) {
+            throw new BusinessException(
+                    "Wholesale Price cannot be greater than Our Price"
+            );
+        }
+
+        if (companyCost != null && companyCost.compareTo(retailPrice) > 0) {
+            throw new BusinessException(
+                    "Company Cost cannot be greater than Retail Price"
+            );
+        }
     }
 
     @Transactional
@@ -63,7 +91,10 @@ public class ProductService {
         String sku = normalizeOptionalValue(request.sku());
         String barcode = normalizeOptionalValue(request.barcode());
 
-        // 4. Check duplicate SKU
+        // 4. Validate pricing
+        validatePricing(request);
+
+        // 5. Check duplicate SKU
         if (sku != null
                 && productRepository.existsByBusinessIdAndSku(businessId, sku)) {
 
@@ -72,7 +103,7 @@ public class ProductService {
             );
         }
 
-        // 5. Check duplicate barcode
+        // 6. Check duplicate barcode
         if (barcode != null
                 && productRepository.existsByBusinessIdAndBarcode(
                 businessId,
@@ -84,7 +115,7 @@ public class ProductService {
             );
         }
 
-        // 6. Create product
+        // 7. Create product
         Product product = new Product();
 
         product.setBusiness(business);
@@ -94,10 +125,15 @@ public class ProductService {
         product.setSku(sku);
         product.setBarcode(barcode);
         product.setUnit(request.unit());
-        product.setSellingPrice(request.sellingPrice());
+
+        product.setRetailPrice(request.retailPrice());
+        product.setOurPrice(request.ourPrice());
+        product.setWholesalePrice(request.wholesalePrice());
+        product.setCompanyCost(request.companyCost());
+
         product.setActive(true);
 
-        // 7. Save and map response
+        // 8. Save and map response
         Product savedProduct = productRepository.saveAndFlush(product);
 
         return productMapper.toResponse(savedProduct);

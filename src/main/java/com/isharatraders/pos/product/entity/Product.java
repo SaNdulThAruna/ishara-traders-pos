@@ -1,3 +1,4 @@
+
 package com.isharatraders.pos.product.entity;
 
 import com.isharatraders.pos.business.entity.Business;
@@ -69,8 +70,21 @@ public class Product {
     @Column(nullable = false, length = 30)
     private String unit;
 
-    @Column(name = "selling_price", nullable = false, precision = 12, scale = 2)
-    private BigDecimal sellingPrice;
+    // Standard retail selling price
+    @Column(name = "retail_price", nullable = false, precision = 12, scale = 2)
+    private BigDecimal retailPrice;
+
+    // Our reduced selling price
+    @Column(name = "our_price", precision = 12, scale = 2)
+    private BigDecimal ourPrice;
+
+    // Optional wholesale selling price
+    @Column(name = "wholesale_price", precision = 12, scale = 2)
+    private BigDecimal wholesalePrice;
+
+    // Purchase cost from supplier/company
+    @Column(name = "company_cost", precision = 12, scale = 2)
+    private BigDecimal companyCost;
 
     @Column(nullable = false)
     private Boolean active = true;
@@ -82,5 +96,4 @@ public class Product {
     @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)
     private OffsetDateTime updatedAt;
-
 }

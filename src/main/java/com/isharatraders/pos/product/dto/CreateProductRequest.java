@@ -30,9 +30,18 @@ public record CreateProductRequest(
         @Size(max = 30, message = "Unit must not exceed 30 characters")
         String unit,
 
-        @NotNull(message = "Selling price is required")
-        @DecimalMin(value = "0.00", message = "Selling price must be zero or greater")
-        BigDecimal sellingPrice
+        @NotNull(message = "Retail price is required")
+        @DecimalMin(value = "0.00", message = "Retail price must be zero or greater")
+        BigDecimal retailPrice,
+
+        @DecimalMin(value = "0.00", message = "Our price must be zero or greater")
+        BigDecimal ourPrice,
+
+        @DecimalMin(value = "0.00", message = "Wholesale price must be zero or greater")
+        BigDecimal wholesalePrice,
+
+        @DecimalMin(value = "0.00", message = "Company cost must be zero or greater")
+        BigDecimal companyCost
 
 ) {
 }
