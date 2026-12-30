@@ -18,7 +18,10 @@ public class ProductMapper {
                 product.getSku(),
                 product.getBarcode(),
                 product.getUnit(),
-                product.getSellingPrice(),
+                product.getRetailPrice(),
+                product.getOurPrice(),
+                product.getWholesalePrice(),
+                product.getCompanyCost(),
                 product.getActive(),
                 product.getCreatedAt(),
                 product.getUpdatedAt()

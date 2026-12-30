@@ -14,7 +14,10 @@ public record ProductResponse(
         String sku,
         String barcode,
         String unit,
-        BigDecimal sellingPrice,
+        BigDecimal retailPrice,
+        BigDecimal ourPrice,
+        BigDecimal wholesalePrice,
+        BigDecimal companyCost,
         Boolean active,
         OffsetDateTime createdAt,
         OffsetDateTime updatedAt
