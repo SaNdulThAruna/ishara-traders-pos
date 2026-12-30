@@ -131,6 +131,12 @@ public class ProductService {
         product.setWholesalePrice(request.wholesalePrice());
         product.setCompanyCost(request.companyCost());
 
+        product.setMinimumStockLevel(
+                request.minimumStockLevel() != null
+                        ? request.minimumStockLevel()
+                        : BigDecimal.ZERO
+        );
+
         product.setActive(true);
 
         // 8. Save and map response

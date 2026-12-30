@@ -1,4 +1,3 @@
-
 package com.isharatraders.pos.product.entity;
 
 import com.isharatraders.pos.business.entity.Business;
@@ -85,6 +84,9 @@ public class Product {
     // Purchase cost from supplier/company
     @Column(name = "company_cost", precision = 12, scale = 2)
     private BigDecimal companyCost;
+
+    @Column(name = "minimum_stock_level", nullable = false, precision = 12, scale = 3)
+    private BigDecimal minimumStockLevel = BigDecimal.ZERO;
 
     @Column(nullable = false)
     private Boolean active = true;

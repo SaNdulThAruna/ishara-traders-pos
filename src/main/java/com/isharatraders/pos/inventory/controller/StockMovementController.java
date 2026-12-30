@@ -26,11 +26,11 @@ public class StockMovementController {
             @PathVariable UUID branchId
     ) {
 
-        List<StockMovementResponse> respons = stockMovementService.getMovementsByBranch(
+        List<StockMovementResponse> response = stockMovementService.getMovementsByBranch(
                 businessId,
                 branchId
         );
-        return ResponseEntity.ok(respons);
+        return ResponseEntity.ok(response);
     }
 
 }
