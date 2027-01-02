@@ -19,6 +19,21 @@ public interface InventoryRepository extends JpaRepository<Inventory, UUID> {
             UUID productId
     );
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+        SELECT i
+        FROM Inventory i
+        WHERE i.business.id = :businessId
+          AND i.branch.id = :branchId
+          AND i.product.id IN :productIds
+        ORDER BY i.product.id ASC
+        """)
+    List<Inventory> findAllForUpdateInProductOrder(
+            @Param("businessId") UUID businessId,
+            @Param("branchId") UUID branchId,
+            @Param("productIds") List<UUID> productIds
+    );
+
     Optional<Inventory> findInventoryByBranch_IdAndProduct_Id(
             UUID branchId,
             UUID productId

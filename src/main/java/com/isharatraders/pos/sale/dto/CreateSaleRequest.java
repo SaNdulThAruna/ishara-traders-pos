@@ -2,6 +2,7 @@ package com.isharatraders.pos.sale.dto;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -21,16 +22,33 @@ public record CreateSaleRequest(
         String paymentType,
 
         @NotNull(message = "Paid amount is required")
-        @DecimalMin(value = "0.00", message = "Paid amount cannot be negative")
+        @DecimalMin(
+                value = "0.00",
+                message = "Paid amount cannot be negative"
+        )
+        @Digits(
+                integer = 10,
+                fraction = 2,
+                message = "Paid amount must have at most 10 integer digits and 2 decimal places"
+        )
         BigDecimal paidAmount,
 
-        @DecimalMin(value = "0.00", message = "Discount amount cannot be negative")
+        @DecimalMin(
+                value = "0.00",
+                message = "Discount amount cannot be negative"
+        )
+        @Digits(
+                integer = 10,
+                fraction = 2,
+                message = "Discount amount must have at most 10 integer digits and 2 decimal places"
+        )
         BigDecimal discountAmount,
 
         String notes,
 
         @NotEmpty(message = "Sale must contain at least one item")
-        List<@Valid SaleItemRequest> items
+        List<@NotNull(message = "Sale item cannot be null")
+        @Valid SaleItemRequest> items
 
 ) {
 }

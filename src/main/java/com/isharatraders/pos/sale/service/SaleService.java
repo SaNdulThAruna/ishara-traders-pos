@@ -6,11 +6,15 @@ import com.isharatraders.pos.business.repository.BranchRepository;
 import com.isharatraders.pos.business.repository.BusinessRepository;
 import com.isharatraders.pos.common.exception.BusinessException;
 import com.isharatraders.pos.common.exception.ResourceNotFoundException;
+import com.isharatraders.pos.common.util.MoneyUtils;
 import com.isharatraders.pos.customer.entity.Customer;
 import com.isharatraders.pos.customer.repository.CustomerRepository;
+import com.isharatraders.pos.inventory.dto.FifoBatchAllocation;
+import com.isharatraders.pos.inventory.dto.FifoDeductionResult;
 import com.isharatraders.pos.inventory.entity.Inventory;
 import com.isharatraders.pos.inventory.entity.StockMovement;
 import com.isharatraders.pos.inventory.entity.StockMovementType;
+import com.isharatraders.pos.inventory.repository.InventoryBatchRepository;
 import com.isharatraders.pos.inventory.repository.InventoryRepository;
 import com.isharatraders.pos.inventory.repository.StockMovementRepository;
 import com.isharatraders.pos.inventory.service.InventoryBatchService;
@@ -19,7 +23,9 @@ import com.isharatraders.pos.product.repository.ProductRepository;
 import com.isharatraders.pos.sale.dto.*;
 import com.isharatraders.pos.sale.entity.Sale;
 import com.isharatraders.pos.sale.entity.SaleItem;
+import com.isharatraders.pos.sale.entity.SaleItemBatch;
 import com.isharatraders.pos.sale.mapper.SaleMapper;
+import com.isharatraders.pos.sale.repository.SaleItemBatchRepository;
 import com.isharatraders.pos.sale.repository.SaleItemRepository;
 import com.isharatraders.pos.sale.repository.SaleRepository;
 import lombok.RequiredArgsConstructor;
@@ -32,13 +38,16 @@ import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class SaleService {
 
-    private static final BigDecimal ZERO = BigDecimal.ZERO;
+    private static final BigDecimal ZERO = MoneyUtils.ZERO;
 
     private final SaleRepository saleRepository;
     private final SaleItemRepository saleItemRepository;
@@ -49,6 +58,8 @@ public class SaleService {
     private final InventoryRepository inventoryRepository;
     private final StockMovementRepository stockMovementRepository;
     private final InventoryBatchService inventoryBatchService;
+    private final InventoryBatchRepository inventoryBatchRepository;
+    private final SaleItemBatchRepository saleItemBatchRepository;
     private final SaleMapper saleMapper;
 
     @Transactional
@@ -89,6 +100,8 @@ public class SaleService {
                     "Paid amount cannot be negative"
             );
         }
+
+        paidAmount = MoneyUtils.roundMoney(paidAmount);
 
         // 5. Validate customer for credit sales
         Customer customer = null;
@@ -153,7 +166,7 @@ public class SaleService {
             BigDecimal itemDiscount =
                     itemRequest.discountAmount() == null
                             ? ZERO
-                            : itemRequest.discountAmount();
+                            : MoneyUtils.roundMoney(itemRequest.discountAmount());
 
             if (itemDiscount.compareTo(ZERO) < 0) {
                 throw new BusinessException(
@@ -161,7 +174,7 @@ public class SaleService {
                 );
             }
 
-            BigDecimal grossAmount = unitPrice.multiply(quantity);
+            BigDecimal grossAmount = MoneyUtils.calculateLineAmount(unitPrice, quantity);
 
             if (itemDiscount.compareTo(grossAmount) > 0) {
                 throw new BusinessException(
@@ -169,12 +182,10 @@ public class SaleService {
                 );
             }
 
-            BigDecimal itemTotal = grossAmount.subtract(itemDiscount);
-
-            BigDecimal unitCost =
-                    product.getCompanyCost() == null
-                            ? ZERO
-                            : product.getCompanyCost();
+            BigDecimal itemTotal =
+                    MoneyUtils.roundMoney(
+                            grossAmount.subtract(itemDiscount)
+                    );
 
             // Create SaleItem
             SaleItem saleItem = new SaleItem();
@@ -185,7 +196,6 @@ public class SaleService {
             saleItem.setProductBarcode(product.getBarcode());
             saleItem.setQuantity(quantity);
             saleItem.setUnitPrice(unitPrice);
-            saleItem.setUnitCost(unitCost);
             saleItem.setDiscountAmount(itemDiscount);
             saleItem.setTotalAmount(itemTotal);
 
@@ -199,7 +209,7 @@ public class SaleService {
         BigDecimal requestedDiscount =
                 request.discountAmount() == null
                         ? ZERO
-                        : request.discountAmount();
+                        : MoneyUtils.roundMoney(request.discountAmount());
 
         if (requestedDiscount.compareTo(ZERO) < 0) {
             throw new BusinessException(
@@ -219,16 +229,23 @@ public class SaleService {
         BigDecimal taxAmount = ZERO;
 
         BigDecimal totalAmount =
-                subtotal.subtract(totalDiscount).add(taxAmount);
+                MoneyUtils.roundMoney(
+                        subtotal.subtract(totalDiscount)
+                                .add(taxAmount)
+                );
 
         BigDecimal changeAmount =
                 paidAmount.compareTo(totalAmount) > 0
-                        ? paidAmount.subtract(totalAmount)
+                        ? MoneyUtils.roundMoney(
+                        paidAmount.subtract(totalAmount)
+                )
                         : ZERO;
 
         BigDecimal balanceDue =
                 totalAmount.compareTo(paidAmount) > 0
-                        ? totalAmount.subtract(paidAmount)
+                        ? MoneyUtils.roundMoney(
+                        totalAmount.subtract(paidAmount)
+                )
                         : ZERO;
 
         // 8. Validate credit limit
@@ -257,7 +274,9 @@ public class SaleService {
                             : customer.getCreditLimit();
 
             BigDecimal newOutstandingBalance =
-                    outstandingBalance.add(balanceDue);
+                    MoneyUtils.roundMoney(
+                            outstandingBalance.add(balanceDue)
+                    );
 
             if (newOutstandingBalance.compareTo(creditLimit) > 0) {
                 throw new BusinessException(
@@ -295,7 +314,7 @@ public class SaleService {
         sale.setStatus("COMPLETED");
         sale.setNotes(request.notes());
 
-        Sale savedSale = saleRepository.saveAndFlush(sale);
+        Sale savedSale = saleRepository.save(sale);
 
         // 10. Save sale items
         for (SaleItem saleItem : saleItems) {
@@ -305,21 +324,23 @@ public class SaleService {
         List<SaleItem> savedItems =
                 saleItemRepository.saveAll(saleItems);
 
-        // 11. Deduct inventory and create stock movements
+        // 11. Lock all required inventories in a consistent order
+        Map<UUID, Inventory> lockedInventories =
+                lockInventoriesForSale(
+                        businessId,
+                        branch.getId(),
+                        savedItems
+                );
+
+        // 12. Deduct inventory and create stock movements
         for (SaleItem saleItem : savedItems) {
 
             Product product = saleItem.getProduct();
             BigDecimal quantity = saleItem.getQuantity();
 
-            Inventory inventory = inventoryRepository
-                    .findByBranch_IdAndProduct_Id(
-                            branch.getId(),
-                            product.getId()
-                    )
-                    .orElseThrow(() -> new BusinessException(
-                            "Inventory not found for product: "
-                                    + product.getNameEnglish()
-                    ));
+            // Retrieve the already locked inventory
+            Inventory inventory =
+                    lockedInventories.get(product.getId());
 
             BigDecimal quantityBefore = inventory.getQuantity();
 
@@ -330,20 +351,43 @@ public class SaleService {
                 );
             }
 
-            // Deduct from FIFO inventory batches
-            inventoryBatchService.deductStockFIFO(
-                    businessId,
-                    branch.getId(),
-                    product.getId(),
-                    quantity
+
+            // Deduct inventory batches and calculate actual FIFO cost
+            FifoDeductionResult fifoResult =
+                    inventoryBatchService.deductStockFIFO(
+                            businessId,
+                            branch.getId(),
+                            product.getId(),
+                            quantity
+                    );
+
+            // Verify that allocated quantity matches the sold quantity
+            if (fifoResult.totalQuantity().compareTo(quantity) != 0) {
+                throw new BusinessException(
+                        "FIFO allocation quantity mismatch for product: "
+                                + product.getNameEnglish()
+                );
+            }
+
+            // Store weighted average unit cost
+            saleItem.setUnitCost(
+                    fifoResult.averageUnitCost()
             );
+
+            // Store exact FIFO total cost
+            saleItem.setTotalCost(
+                    fifoResult.totalCost()
+            );
+
+            // Persist historical batch allocations
+            saveSaleItemBatchAllocations(saleItem, fifoResult);
+
 
             BigDecimal quantityAfter =
                     quantityBefore.subtract(quantity);
 
+            // Hibernate dirty checking persists inventory changes
             inventory.setQuantity(quantityAfter);
-
-            inventoryRepository.saveAndFlush(inventory);
 
             // Create stock movement
             StockMovement movement = new StockMovement();
@@ -370,7 +414,10 @@ public class SaleService {
             stockMovementRepository.save(movement);
         }
 
-        // 12. Return sale response
+        // Synchronize pending changes before mapping the response
+        saleRepository.flush();
+
+        // Return sale response
         List<SaleItemResponse> itemResponses =
                 savedItems.stream()
                         .map(saleMapper::toItemResponse)
@@ -380,6 +427,82 @@ public class SaleService {
                 savedSale,
                 itemResponses
         );
+    }
+
+
+    private Map<UUID, Inventory> lockInventoriesForSale(
+            UUID businessId,
+            UUID branchId,
+            List<SaleItem> saleItems
+    ) {
+        // Extract unique product IDs
+        List<UUID> productIds = saleItems.stream()
+                .map(saleItem -> saleItem.getProduct().getId())
+                .distinct()
+                .toList();
+
+        // Acquire inventory locks in consistent database order
+        List<Inventory> lockedInventories =
+                inventoryRepository.findAllForUpdateInProductOrder(
+                        businessId,
+                        branchId,
+                        productIds
+                );
+
+        // Create a lookup map using product IDs
+        Map<UUID, Inventory> inventoryMap =
+                lockedInventories.stream()
+                        .collect(Collectors.toMap(
+                                inventory -> inventory.getProduct().getId(),
+                                Function.identity()
+                        ));
+
+        // Validate that every product has an inventory record
+        for (SaleItem saleItem : saleItems) {
+
+            Product product = saleItem.getProduct();
+
+            if (!inventoryMap.containsKey(product.getId())) {
+                throw new BusinessException(
+                        "Inventory not found for product: "
+                                + product.getNameEnglish()
+                );
+            }
+        }
+
+        return inventoryMap;
+    }
+
+    private void saveSaleItemBatchAllocations(
+            SaleItem saleItem,
+            FifoDeductionResult fifoResult
+    ) {
+        List<SaleItemBatch> saleItemBatches = new ArrayList<>();
+
+        for (FifoBatchAllocation allocation : fifoResult.allocations()) {
+
+            SaleItemBatch saleItemBatch = new SaleItemBatch();
+
+            saleItemBatch.setSaleItem(saleItem);
+
+            saleItemBatch.setInventoryBatch(
+                    inventoryBatchRepository.getReferenceById(
+                            allocation.inventoryBatchId()
+                    )
+            );
+
+            saleItemBatch.setQuantity(
+                    allocation.quantity()
+            );
+
+            saleItemBatch.setUnitCost(
+                    allocation.unitCost()
+            );
+
+            saleItemBatches.add(saleItemBatch);
+        }
+
+        saleItemBatchRepository.saveAll(saleItemBatches);
     }
 
     private BigDecimal selectSellingPrice(

@@ -21,6 +21,8 @@ public record SaleItemResponse(
 
         BigDecimal unitCost,
 
+        BigDecimal totalCost,
+
         BigDecimal discountAmount,
 
         BigDecimal totalAmount
