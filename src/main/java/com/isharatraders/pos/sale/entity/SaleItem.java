@@ -54,6 +54,9 @@ public class SaleItem {
     @Column(name = "unit_cost", nullable = false, precision = 12, scale = 2)
     private BigDecimal unitCost = BigDecimal.ZERO;
 
+    @Column(name = "total_cost", precision = 24, scale = 5)
+    private BigDecimal totalCost;
+
     @Column(name = "discount_amount", nullable = false, precision = 12, scale = 2)
     private BigDecimal discountAmount = BigDecimal.ZERO;
 

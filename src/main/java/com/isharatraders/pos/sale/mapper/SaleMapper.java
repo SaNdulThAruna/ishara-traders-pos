@@ -34,6 +34,7 @@ public class SaleMapper {
     }
 
     public SaleItemResponse toItemResponse(SaleItem saleItem) {
+
         return new SaleItemResponse(
                 saleItem.getId(),
                 saleItem.getProduct().getId(),
@@ -43,6 +44,7 @@ public class SaleMapper {
                 saleItem.getQuantity(),
                 saleItem.getUnitPrice(),
                 saleItem.getUnitCost(),
+                saleItem.getTotalCost(),
                 saleItem.getDiscountAmount(),
                 saleItem.getTotalAmount()
         );
